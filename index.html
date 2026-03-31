@@ -908,10 +908,14 @@ async function fetchData() {
         }],
         rowLimit: 10
       };
-      return gscPost('searchAnalytics/query', body).then(resp => ({ kw, resp })).catch(() => ({ kw, resp: null }));
+      return gscPost('searchAnalytics/query', body).then(resp => ({ kw, resp, err: null })).catch(e => ({ kw, resp: null, err: e.message }));
     }));
 
     currentData = [];
+    const apiErrors = results.filter(r => r.err).map(r => r.err);
+    if (apiErrors.length > 0) {
+      showError('app-error', `API 錯誤：${apiErrors[0]}`);
+    }
     for (const { kw, resp } of results) {
       if (resp && resp.rows && resp.rows.length > 0) {
         const row = resp.rows[0];
@@ -985,8 +989,9 @@ async function fetchTrendData(startDate, endDate, searchType) {
 // ═══════════════════════════════════════════════
 function renderStats() {
   const tracked = currentData.length;
-  const avgRank = tracked
-    ? (currentData.reduce((s, r) => s + r.position, 0) / tracked).toFixed(1)
+  const ranked = currentData.filter(r => r.position !== '—');
+  const avgRank = ranked.length
+    ? (ranked.reduce((s, r) => s + r.position, 0) / ranked.length).toFixed(1)
     : '—';
   const totalClicks      = currentData.reduce((s, r) => s + r.clicks, 0);
   const totalImpressions = currentData.reduce((s, r) => s + r.impressions, 0);
