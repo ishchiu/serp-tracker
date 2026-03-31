@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SERP 排名追蹤工具</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 100%);
+      border-bottom: 1px solid #1e40af33;
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #60a5fa;
+    }
+
+    .logo svg { width: 28px; height: 28px; }
+
+    #auth-section { display: flex; align-items: center; gap: 12px; }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.875rem;
+      color: #94a3b8;
+    }
+
+    .user-info img {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 2px solid #3b82f6;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      padding: 8px 18px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: #3b82f6;
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: #2563eb; transform: translateY(-1px); }
+
+    .btn-danger {
+      background: transparent;
+      color: #f87171;
+      border: 1px solid #f87171;
+    }
+
+    .btn-danger:hover { background: #7f1d1d33; }
+
+    .btn-google {
+      background: #fff;
+      color: #374151;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      font-size: 0.95rem;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      transition: all 0.2s;
+    }
+
+    .btn-google:hover { background: #f9fafb; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+
+    /* ── Main Layout ── */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 32px 24px;
+    }
+
+    /* ── Login Screen ── */
+    #login-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: calc(100vh - 70px);
+      text-align: center;
+      gap: 24px;
+    }
+
+    #login-screen h2 {
+      font-size: 2rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    #login-screen p {
+      color: #94a3b8;
+      max-width: 480px;
+      line-height: 1.6;
+    }
+
+    .feature-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin: 8px 0;
+      max-width: 700px;
+    }
+
+    .feature-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .feature-card .icon { font-size: 1.8rem; margin-bottom: 8px; }
+    .feature-card .title { font-size: 0.875rem; font-weight: 600; color: #e2e8f0; }
+    .feature-card .desc { font-size: 0.75rem; color: #64748b; margin-top: 4px; }
+
+    /* ── Setup Notice ── */
+    .setup-box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 600px;
+      text-align: left;
+    }
+
+    .setup-box h3 {
+      color: #fbbf24;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .setup-box ol {
+      padding-left: 20px;
+      color: #94a3b8;
+      line-height: 2;
+      font-size: 0.875rem;
+    }
+
+    .setup-box ol li strong { color: #e2e8f0; }
+
+    .setup-box a { color: #60a5fa; text-decoration: none; }
+    .setup-box a:hover { text-decoration: underline; }
+
+    .config-input-group {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .config-input-group label {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .config-input-group input {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #e2e8f0;
+      font-size: 0.875rem;
+      width: 100%;
+      transition: border-color 0.2s;
+    }
+
+    .config-input-group input:focus {
+      outline: none;
+      border-color: #3b82f6;
+    }
+
+    /* ── App Screen ── */
+    #app-screen { display: none; }
+
+    /* ── Query Panel ── */
+    .panel {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .query-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 768px) {
+      .query-grid { grid-template-columns: 1fr; }
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+
+    .form-group label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .form-group input, .form-group select {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: #e2e8f0;
+      font-size: 0.875rem;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus, .form-group select:focus {
+      outline: none;
+      border-color: #3b82f6;
+    }
+
+    select option { background: #1e293b; }
+
+    /* Keyword tags */
+    .tag-input-wrapper {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-height: 44px;
+      cursor: text;
+      transition: border-color 0.2s;
+    }
+
+    .tag-input-wrapper:focus-within { border-color: #3b82f6; }
+
+    .tag {
+      background: #1d4ed833;
+      border: 1px solid #3b82f655;
+      color: #93c5fd;
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .tag button {
+      background: none;
+      border: none;
+      color: #60a5fa;
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+      font-size: 1rem;
+    }
+
+    .tag-input-wrapper input {
+      background: none;
+      border: none;
+      outline: none;
+      color: #e2e8f0;
+      font-size: 0.875rem;
+      flex: 1;
+      min-width: 120px;
+      padding: 2px 4px;
+    }
+
+    /* ── Stats Cards ── */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 768px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .stat-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: #64748b;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #e2e8f0;
+    }
+
+    .stat-value.green { color: #34d399; }
+    .stat-value.blue { color: #60a5fa; }
+    .stat-value.purple { color: #a78bfa; }
+    .stat-value.orange { color: #fb923c; }
+
+    /* ── Results Table ── */
+    .table-wrapper { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.875rem;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 12px 16px;
+      color: #64748b;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid #334155;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    thead th:hover { color: #94a3b8; }
+
+    thead th .sort-icon { margin-left: 4px; opacity: 0.4; }
+    thead th.sorted .sort-icon { opacity: 1; color: #60a5fa; }
+
+    tbody tr {
+      border-bottom: 1px solid #1e293b;
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover { background: #1e293b66; }
+
+    tbody td {
+      padding: 12px 16px;
+      color: #e2e8f0;
+      white-space: nowrap;
+    }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .rank-1 { background: #fef3c7; color: #92400e; }
+    .rank-top3 { background: #dcfce7; color: #14532d; }
+    .rank-top10 { background: #dbeafe; color: #1e3a8a; }
+    .rank-top20 { background: #ede9fe; color: #4c1d95; }
+    .rank-other { background: #334155; color: #94a3b8; }
+
+    .keyword-cell { max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+
+    .bar {
+      display: inline-block;
+      height: 6px;
+      border-radius: 3px;
+      background: #3b82f6;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+
+    /* ── Chart ── */
+    .chart-container {
+      position: relative;
+      height: 280px;
+    }
+
+    /* ── Loading / Empty ── */
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 48px;
+      gap: 16px;
+      color: #64748b;
+    }
+
+    .spinner {
+      width: 36px;
+      height: 36px;
+      border: 3px solid #334155;
+      border-top-color: #3b82f6;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty {
+      text-align: center;
+      padding: 48px;
+      color: #64748b;
+    }
+
+    .empty .icon { font-size: 3rem; margin-bottom: 12px; }
+
+    /* ── Alert ── */
+    .alert {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 0.875rem;
+      display: none;
+    }
+
+    .alert-error { background: #7f1d1d33; border: 1px solid #ef444455; color: #fca5a5; }
+    .alert-info { background: #1e3a5f33; border: 1px solid #3b82f655; color: #93c5fd; }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 16px;
+    }
+
+    .tab {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      background: transparent;
+      color: #64748b;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .tab:hover { color: #e2e8f0; border-color: #475569; }
+    .tab.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+
+    /* ── Change Indicator ── */
+    .change { font-weight: 600; font-size: 0.8rem; }
+    .change.up { color: #34d399; }
+    .change.down { color: #f87171; }
+    .change.same { color: #64748b; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+      <polyline points="16 7 22 7 22 13"></polyline>
+    </svg>
+    SERP 排名追蹤
+  </div>
+  <div id="auth-section">
+    <div class="user-info" id="user-info" style="display:none;">
+      <img id="user-avatar" src="" alt="">
+      <span id="user-name"></span>
+    </div>
+    <button class="btn btn-danger" id="btn-logout" style="display:none;" onclick="signOut()">登出</button>
+  </div>
+</header>
+
+<!-- ══════════════ 登入畫面 ══════════════ -->
+<div id="login-screen">
+  <div class="logo" style="font-size:2.5rem; gap:14px;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="48" height="48">
+      <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"></polyline>
+      <polyline points="16 7 22 7 22 13"></polyline>
+    </svg>
+    SERP 排名追蹤
+  </div>
+
+  <h2>掌握你的 Google 搜尋排名</h2>
+  <p>連結 Google Search Console，即時追蹤你的網站關鍵字排名、點擊率和曝光趨勢。</p>
+
+  <div class="feature-list">
+    <div class="feature-card">
+      <div class="icon">📊</div>
+      <div class="title">排名追蹤</div>
+      <div class="desc">查看每個關鍵字的平均排名位置</div>
+    </div>
+    <div class="feature-card">
+      <div class="icon">📈</div>
+      <div class="title">趨勢圖表</div>
+      <div class="desc">排名歷史變化視覺化</div>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🔍</div>
+      <div class="title">多關鍵字</div>
+      <div class="desc">同時追蹤多個關鍵字</div>
+    </div>
+    <div class="feature-card">
+      <div class="icon">🆓</div>
+      <div class="title">完全免費</div>
+      <div class="desc">使用官方 Google Search Console API</div>
+    </div>
+  </div>
+
+  <!-- 設定說明 -->
+  <div class="setup-box">
+    <h3>⚙️ 第一次使用？需要先設定 OAuth Client ID</h3>
+    <ol>
+      <li>前往 <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a></li>
+      <li>建立新專案（或選既有專案）</li>
+      <li>啟用 <strong>Google Search Console API</strong></li>
+      <li>建立 <strong>OAuth 2.0 用戶端 ID</strong>（類型：網路應用程式）</li>
+      <li>授權的 JavaScript 來源填入：<code style="background:#0f172a;padding:2px 6px;border-radius:4px;">http://localhost</code> 及你的網站網址</li>
+      <li>複製 Client ID 貼到下方</li>
+    </ol>
+
+    <div class="config-input-group">
+      <label>Google OAuth Client ID</label>
+      <input type="text" id="client-id-input"
+        placeholder="xxxxxxxxxxxx-xxxxxxxxxxxxxxxx.apps.googleusercontent.com"
+        value="">
+      <label style="margin-top:8px;">你的網站 URL（Search Console 中的屬性）</label>
+      <input type="text" id="site-url-input"
+        placeholder="https://sunshinerange.com/"
+        value="https://sunshinerange.com/">
+      <button class="btn btn-primary" style="margin-top:8px;" onclick="saveConfig()">儲存設定並登入 Google</button>
+    </div>
+  </div>
+
+  <div class="alert alert-error" id="login-error"></div>
+</div>
+
+<!-- ══════════════ 主要應用畫面 ══════════════ -->
+<div id="app-screen">
+  <main>
+
+    <div class="alert alert-error" id="app-error"></div>
+    <div class="alert alert-info" id="app-info"></div>
+
+    <!-- Query Panel -->
+    <div class="panel">
+      <div class="panel-title">🔍 查詢關鍵字排名</div>
+      <div class="query-grid">
+        <div class="form-group">
+          <label>關鍵字（按 Enter 新增）</label>
+          <div class="tag-input-wrapper" id="tag-wrapper" onclick="document.getElementById('keyword-input').focus()">
+            <input type="text" id="keyword-input" placeholder="輸入關鍵字後按 Enter..." maxlength="100">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>時間範圍</label>
+          <select id="date-range">
+            <option value="7">最近 7 天</option>
+            <option value="28" selected>最近 28 天</option>
+            <option value="90">最近 90 天</option>
+            <option value="180">最近 6 個月</option>
+            <option value="365">最近 1 年</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>搜尋類型</label>
+          <select id="search-type">
+            <option value="web" selected>網頁搜尋</option>
+            <option value="image">圖片搜尋</option>
+            <option value="video">影片搜尋</option>
+          </select>
+        </div>
+
+        <button class="btn btn-primary" onclick="fetchData()" id="btn-fetch" style="height:44px;">
+          查詢排名
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="stats-grid" id="stats-grid" style="display:none;">
+      <div class="stat-card">
+        <div class="stat-label">追蹤關鍵字數</div>
+        <div class="stat-value blue" id="stat-keywords">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">平均排名</div>
+        <div class="stat-value green" id="stat-avg-rank">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">總點擊數</div>
+        <div class="stat-value purple" id="stat-clicks">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">總曝光數</div>
+        <div class="stat-value orange" id="stat-impressions">—</div>
+      </div>
+    </div>
+
+    <!-- Results -->
+    <div class="panel" id="results-panel" style="display:none;">
+      <div class="panel-title">📋 排名結果</div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('table', this)">表格檢視</button>
+        <button class="tab" onclick="switchTab('chart', this)">趨勢圖表</button>
+      </div>
+
+      <!-- Table View -->
+      <div id="view-table">
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th onclick="sortTable('position')">排名 <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('keys')">關鍵字 <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('clicks')">點擊數 <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('impressions')">曝光數 <span class="sort-icon">↕</span></th>
+                <th onclick="sortTable('ctr')">點擊率 <span class="sort-icon">↕</span></th>
+              </tr>
+            </thead>
+            <tbody id="results-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Chart View -->
+      <div id="view-chart" style="display:none;">
+        <div class="form-group" style="max-width:300px; margin-bottom:16px;">
+          <label>選擇關鍵字查看趨勢</label>
+          <select id="trend-keyword-select" onchange="updateTrendChart()"></select>
+        </div>
+        <div class="chart-container">
+          <canvas id="trend-chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loading" id="loading-indicator" style="display:none;">
+      <div class="spinner"></div>
+      <span>正在查詢 Search Console 資料...</span>
+    </div>
+
+    <!-- Empty -->
+    <div class="empty" id="empty-state">
+      <div class="icon">🔍</div>
+      <p style="color:#94a3b8; font-size:1rem; margin-bottom:8px;">輸入關鍵字開始追蹤</p>
+      <p style="color:#64748b; font-size:0.875rem;">支援中英文關鍵字，可同時查詢多個</p>
+    </div>
+
+  </main>
+</div>
+
+<!-- ══════════════ Google Identity Script ══════════════ -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+
+<script>
+// ═══════════════════════════════════════════════
+//  CONFIG
+// ═══════════════════════════════════════════════
+const SCOPES = 'https://www.googleapis.com/auth/webmasters.readonly';
+const GSC_API = 'https://searchconsole.googleapis.com/webmasters/v3';
+
+let CLIENT_ID = localStorage.getItem('gsc_client_id') || '568700103104-htbm1vl9cakkv9deq7927lqmosserie5.apps.googleusercontent.com';
+let SITE_URL  = localStorage.getItem('gsc_site_url')  || 'https://sunshinerange.com/';
+let accessToken = null;
+let currentData = [];
+let trendChart  = null;
+let sortField   = 'position';
+let sortAsc     = true;
+let keywords    = [];
+
+// Pre-fill saved config
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('client-id-input').value = CLIENT_ID;
+  document.getElementById('site-url-input').value  = SITE_URL;
+
+  if (CLIENT_ID) {
+    initGSI();
+  }
+});
+
+// ═══════════════════════════════════════════════
+//  CONFIG SAVE
+// ═══════════════════════════════════════════════
+function saveConfig() {
+  CLIENT_ID = document.getElementById('client-id-input').value.trim();
+  SITE_URL  = document.getElementById('site-url-input').value.trim();
+
+  if (!CLIENT_ID) {
+    showError('login-error', '請輸入 Google OAuth Client ID');
+    return;
+  }
+  if (!SITE_URL) {
+    showError('login-error', '請輸入網站 URL');
+    return;
+  }
+
+  localStorage.setItem('gsc_client_id', CLIENT_ID);
+  localStorage.setItem('gsc_site_url',  SITE_URL);
+
+  initGSI();
+}
+
+// ═══════════════════════════════════════════════
+//  GOOGLE SIGN IN (GIS Token Client)
+// ═══════════════════════════════════════════════
+let tokenClient;
+
+function initGSI() {
+  if (typeof google === 'undefined') {
+    // Wait for GIS to load
+    setTimeout(initGSI, 300);
+    return;
+  }
+
+  tokenClient = google.accounts.oauth2.initTokenClient({
+    client_id: CLIENT_ID,
+    scope: SCOPES,
+    callback: onTokenResponse,
+  });
+
+  // Try auto sign-in if we have a cached token info
+  const savedToken = sessionStorage.getItem('gsc_token');
+  if (savedToken) {
+    accessToken = savedToken;
+    showApp();
+  } else {
+    tokenClient.requestAccessToken({ prompt: 'select_account' });
+  }
+}
+
+function onTokenResponse(resp) {
+  if (resp.error) {
+    showError('login-error', `登入失敗：${resp.error}`);
+    return;
+  }
+  const isFirstLogin = !accessToken;
+  accessToken = resp.access_token;
+  sessionStorage.setItem('gsc_token', accessToken);
+  fetchUserInfo();
+  if (isFirstLogin) showApp();
+}
+
+function fetchUserInfo() {
+  fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    headers: { Authorization: `Bearer ${accessToken}` }
+  })
+  .then(r => r.json())
+  .then(info => {
+    document.getElementById('user-name').textContent = info.name || info.email;
+    if (info.picture) {
+      document.getElementById('user-avatar').src = info.picture;
+      document.getElementById('user-avatar').style.display = 'block';
+    }
+    document.getElementById('user-info').style.display = 'flex';
+    document.getElementById('btn-logout').style.display = 'block';
+  });
+}
+
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'block';
+}
+
+function signOut() {
+  if (typeof google !== 'undefined' && accessToken) {
+    google.accounts.oauth2.revoke(accessToken);
+  }
+  accessToken = null;
+  sessionStorage.removeItem('gsc_token');
+  location.reload();
+}
+
+// ═══════════════════════════════════════════════
+//  KEYWORD TAG INPUT
+// ═══════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('keyword-input');
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      const val = input.value.trim().replace(/,$/, '');
+      if (val && !keywords.includes(val)) {
+        keywords.push(val);
+        renderTags();
+      }
+      input.value = '';
+    } else if (e.key === 'Backspace' && input.value === '' && keywords.length) {
+      keywords.pop();
+      renderTags();
+    }
+  });
+});
+
+function renderTags() {
+  const wrapper = document.getElementById('tag-wrapper');
+  const input   = document.getElementById('keyword-input');
+  // Remove existing tags
+  wrapper.querySelectorAll('.tag').forEach(t => t.remove());
+  // Re-insert tags before the input
+  keywords.forEach((kw, i) => {
+    const tag = document.createElement('div');
+    tag.className = 'tag';
+    tag.innerHTML = `${escHtml(kw)} <button onclick="removeKeyword(${i})">×</button>`;
+    wrapper.insertBefore(tag, input);
+  });
+}
+
+function removeKeyword(i) {
+  keywords.splice(i, 1);
+  renderTags();
+}
+
+// ═══════════════════════════════════════════════
+//  FETCH DATA
+// ═══════════════════════════════════════════════
+async function fetchData() {
+  if (!accessToken) { showError('app-error', '請先登入'); return; }
+
+  // Also grab any text in the input
+  const raw = document.getElementById('keyword-input').value.trim();
+  if (raw) { keywords.push(raw); document.getElementById('keyword-input').value = ''; renderTags(); }
+
+  if (keywords.length === 0) {
+    showError('app-error', '請至少輸入一個關鍵字');
+    return;
+  }
+
+  hideMsg('app-error');
+  hideMsg('app-info');
+  showLoading(true);
+  document.getElementById('results-panel').style.display = 'none';
+  document.getElementById('stats-grid').style.display = 'none';
+  document.getElementById('empty-state').style.display = 'none';
+
+  const days      = parseInt(document.getElementById('date-range').value);
+  const searchType = document.getElementById('search-type').value;
+  const endDate   = toISODate(new Date());
+  const startDate = toISODate(new Date(Date.now() - days * 864e5));
+
+  try {
+    // Query each keyword separately then merge
+    const results = await Promise.all(keywords.map(kw => {
+      const body = {
+        startDate,
+        endDate,
+        dimensions: ['query'],
+        searchType,
+        dimensionFilterGroups: [{
+          filters: [{ dimension: 'query', operator: 'equals', expression: kw }]
+        }],
+        rowLimit: 10
+      };
+      return gscPost('searchAnalytics/query', body).then(resp => ({ kw, resp })).catch(() => ({ kw, resp: null }));
+    }));
+
+    currentData = [];
+    for (const { kw, resp } of results) {
+      if (resp && resp.rows && resp.rows.length > 0) {
+        const row = resp.rows[0];
+        currentData.push({
+          keyword:     kw,
+          position:    parseFloat(row.position.toFixed(1)),
+          clicks:      row.clicks,
+          impressions: row.impressions,
+          ctr:         (row.ctr * 100).toFixed(2)
+        });
+      } else {
+        currentData.push({ keyword: kw, position: '—', clicks: 0, impressions: 0, ctr: '0.00' });
+      }
+    }
+
+    if (currentData.length === 0) {
+      showInfo('app-info', `在 Search Console 中找不到這些關鍵字的資料。請確認：(1) 網站已驗證 (2) 關鍵字拼寫正確 (3) 時間範圍內有資料`);
+      showLoading(false);
+      document.getElementById('empty-state').style.display = 'block';
+      return;
+    }
+
+    // Fetch trend data for chart (by date)
+    await fetchTrendData(startDate, endDate, searchType);
+
+    renderStats();
+    renderTable();
+    populateTrendSelect();
+
+    showLoading(false);
+    document.getElementById('results-panel').style.display = 'block';
+    document.getElementById('stats-grid').style.display = 'grid';
+    document.getElementById('empty-state').style.display = 'none';
+
+  } catch (err) {
+    showLoading(false);
+    showError('app-error', `查詢失敗：${err.message}`);
+    document.getElementById('empty-state').style.display = 'block';
+  }
+}
+
+// Trend data per keyword per date
+let trendData = {};
+
+async function fetchTrendData(startDate, endDate, searchType) {
+  trendData = {};
+
+  for (const kw of keywords) {
+    const body = {
+      startDate,
+      endDate,
+      dimensions: ['date'],
+      searchType,
+      dimensionFilterGroups: [{
+        filters: [{ dimension: 'query', operator: 'equals', expression: kw }]
+      }],
+      rowLimit: 500
+    };
+
+    try {
+      const resp = await gscPost('searchAnalytics/query', body);
+      trendData[kw] = resp.rows || [];
+    } catch {
+      trendData[kw] = [];
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════
+function renderStats() {
+  const tracked = currentData.length;
+  const avgRank = tracked
+    ? (currentData.reduce((s, r) => s + r.position, 0) / tracked).toFixed(1)
+    : '—';
+  const totalClicks      = currentData.reduce((s, r) => s + r.clicks, 0);
+  const totalImpressions = currentData.reduce((s, r) => s + r.impressions, 0);
+
+  document.getElementById('stat-keywords').textContent    = tracked;
+  document.getElementById('stat-avg-rank').textContent    = avgRank;
+  document.getElementById('stat-clicks').textContent      = fmtNum(totalClicks);
+  document.getElementById('stat-impressions').textContent = fmtNum(totalImpressions);
+}
+
+let sortDir = { position: true, clicks: false, impressions: false, ctr: false, keys: true };
+
+function sortTable(field) {
+  if (sortField === field) {
+    sortDir[field] = !sortDir[field];
+  } else {
+    sortField = field;
+  }
+  renderTable();
+}
+
+function renderTable() {
+  const sorted = [...currentData].sort((a, b) => {
+    let av = field(a), bv = field(b);
+    if (typeof av === 'string') av = av.toLowerCase(), bv = bv.toLowerCase();
+    return sortDir[sortField] ? (av > bv ? 1 : -1) : (av < bv ? 1 : -1);
+  });
+
+  function field(row) {
+    if (sortField === 'keys') return row.keyword;
+    return parseFloat(row[sortField]);
+  }
+
+  const maxClicks = Math.max(...sorted.map(r => r.clicks), 1);
+  const tbody = document.getElementById('results-tbody');
+  tbody.innerHTML = '';
+
+  sorted.forEach(row => {
+    const pos = row.position;
+    let rankClass = 'rank-other';
+    if (pos !== '—') {
+      if (pos <= 1)       rankClass = 'rank-1';
+      else if (pos <= 3)  rankClass = 'rank-top3';
+      else if (pos <= 10) rankClass = 'rank-top10';
+      else if (pos <= 20) rankClass = 'rank-top20';
+    }
+
+    const barWidth = Math.round((row.clicks / maxClicks) * 80);
+
+    tbody.innerHTML += `
+      <tr>
+        <td><span class="rank-badge ${rankClass}">${pos}</span></td>
+        <td class="keyword-cell" title="${escHtml(row.keyword)}">${escHtml(row.keyword)}</td>
+        <td>
+          <span class="bar" style="width:${barWidth}px;"></span>
+          ${fmtNum(row.clicks)}
+        </td>
+        <td>${fmtNum(row.impressions)}</td>
+        <td>${row.ctr}%</td>
+      </tr>`;
+  });
+
+  // Update sort icons
+  document.querySelectorAll('thead th').forEach(th => {
+    th.classList.remove('sorted');
+    th.querySelector('.sort-icon').textContent = '↕';
+  });
+
+  const thMap = { position: 0, keys: 1, clicks: 2, impressions: 3, ctr: 4 };
+  const th = document.querySelectorAll('thead th')[thMap[sortField]];
+  if (th) {
+    th.classList.add('sorted');
+    th.querySelector('.sort-icon').textContent = sortDir[sortField] ? '↑' : '↓';
+  }
+}
+
+// ═══════════════════════════════════════════════
+//  CHART
+// ═══════════════════════════════════════════════
+function populateTrendSelect() {
+  const sel = document.getElementById('trend-keyword-select');
+  sel.innerHTML = '';
+  keywords.forEach(kw => {
+    const opt = document.createElement('option');
+    opt.value = kw;
+    opt.textContent = kw;
+    sel.appendChild(opt);
+  });
+  updateTrendChart();
+}
+
+function updateTrendChart() {
+  const kw = document.getElementById('trend-keyword-select').value;
+  const rows = trendData[kw] || [];
+
+  const labels    = rows.map(r => r.keys[0]);
+  const positions = rows.map(r => parseFloat(r.position.toFixed(1)));
+
+  if (trendChart) trendChart.destroy();
+
+  const ctx = document.getElementById('trend-chart').getContext('2d');
+  trendChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: `「${kw}」排名`,
+        data: positions,
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59,130,246,0.1)',
+        borderWidth: 2,
+        pointBackgroundColor: '#3b82f6',
+        pointRadius: 4,
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        y: {
+          reverse: true,  // Rank 1 at top
+          min: 1,
+          ticks: {
+            color: '#64748b',
+            callback: v => `#${v}`
+          },
+          grid: { color: '#1e293b' }
+        },
+        x: {
+          ticks: { color: '#64748b', maxTicksLimit: 10 },
+          grid: { color: '#1e293b' }
+        }
+      },
+      plugins: {
+        legend: { labels: { color: '#e2e8f0' } },
+        tooltip: {
+          callbacks: {
+            label: ctx => ` 排名 #${ctx.raw}`
+          }
+        }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════════
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+
+  document.getElementById('view-table').style.display = tab === 'table' ? 'block' : 'none';
+  document.getElementById('view-chart').style.display = tab === 'chart' ? 'block' : 'none';
+
+  if (tab === 'chart') updateTrendChart();
+}
+
+// ═══════════════════════════════════════════════
+//  API HELPER
+// ═══════════════════════════════════════════════
+async function gscPost(endpoint, body) {
+  const siteEncoded = encodeURIComponent(SITE_URL);
+  const url = `${GSC_API}/sites/${siteEncoded}/${endpoint}`;
+
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${accessToken}`,
+      'Content-Type':  'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!resp.ok) {
+    const err = await resp.json();
+    throw new Error(err.error?.message || `HTTP ${resp.status}`);
+  }
+  return resp.json();
+}
+
+// ═══════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════
+function toISODate(d) {
+  return d.toISOString().split('T')[0];
+}
+
+function fmtNum(n) {
+  return n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+
+function showInfo(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = 'ℹ ' + msg;
+  el.style.display = 'block';
+}
+
+function hideMsg(id) {
+  document.getElementById(id).style.display = 'none';
+}
+
+function showLoading(show) {
+  document.getElementById('loading-indicator').style.display = show ? 'flex' : 'none';
+  document.getElementById('btn-fetch').disabled = show;
+  document.getElementById('btn-fetch').textContent = show ? '查詢中...' : '查詢排名';
+}
+</script>
+</body>
+</html>
