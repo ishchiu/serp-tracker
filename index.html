@@ -1168,6 +1168,13 @@ async function gscPost(endpoint, body) {
     body: JSON.stringify(body)
   });
 
+  if (resp.status === 401) {
+    // Token expired — clear and re-auth
+    sessionStorage.removeItem('gsc_token');
+    accessToken = null;
+    tokenClient.requestAccessToken({ prompt: '' });
+    throw new Error('登入已過期，請重新授權（頁面會自動彈出登入視窗）');
+  }
   if (!resp.ok) {
     const err = await resp.json();
     throw new Error(err.error?.message || `HTTP ${resp.status}`);
